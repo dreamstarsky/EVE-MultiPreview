@@ -1,0 +1,28 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="EVE MultiPreview" Manufacturer="xkm" Version="$(var.Version)"
+           UpgradeCode="BF638EDC-2982-4955-9D03-53A34389E614" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of EVE MultiPreview is installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="none" />
+    <Icon Id="AppIcon" SourceFile="Icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="Programs" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="EVE MultiPreview">
+          <Component Id="Application" Guid="2CF669E4-5081-4EF7-9E95-1AC76A75F18B">
+            <File Id="AppExe" Source="$(var.AppFile)" Name="EVE MultiPreview.exe" />
+            <File Id="License" Source="LICENSE" Name="LICENSE.txt" />
+            <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="EVE MultiPreview"
+                      Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+            <RegistryValue Root="HKCU" Key="Software\xkm\EVE MultiPreview" Name="Installed"
+                           Value="[ProductVersion]" Type="string" KeyPath="yes" />
+            <RemoveFolder Id="RemoveAppDir" Directory="INSTALLFOLDER" On="uninstall" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Feature Id="Main" Title="EVE MultiPreview">
+      <ComponentRef Id="Application" />
+    </Feature>
+  </Package>
+</Wix>
