@@ -1375,6 +1375,8 @@ public class ThumbnailWindow : Form
         _textOverlay?.UpdateCharacterName(name);
     }
 
+    public void SetStats(string? text, Models.AppSettings settings) => _textOverlay?.SetStats(text, settings);
+
     public void UpdateAnnotation(string? text) => _textOverlay?.UpdateAnnotation(text);
 
     /// <summary>IDEAS P2: the text template for this thumbnail's overlay (empty = the separate name, label, system and timer).</summary>

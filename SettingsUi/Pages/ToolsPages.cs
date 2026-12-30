@@ -51,6 +51,10 @@ public static class ToolsPages
             {
                 Replaces = new[] { "ChkStatsOverlayEnabled" },
             }),
+            new SettingItem(Setting.Toggle("tools.stats.floating", s => s.FloatingStats, ApplyScope.Thumbnails) with
+            {
+                ShowIf = s => s.StatOverlayEnabled,
+            }),
             // The 50 ms focus sweep reads it. No control until now.
             new SettingItem(Setting.Toggle("tools.stats.hideOnLostFocus", s => s.HideStatsOnLostFocus) with
             {

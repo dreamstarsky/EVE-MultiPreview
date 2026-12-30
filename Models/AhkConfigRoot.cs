@@ -225,6 +225,7 @@ public class AhkConfigRoot
         s.GameLogDirectory = g.GameLogDirectory ?? "";
 
         // Stats
+        s.FloatingStats = g.FloatingStats;
         s.StatOverlayEnabled = g.StatOverlayEnabled != 0;
         s.StatOverlayFontSize = g.StatOverlayFontSize;
         s.StatOverlayOpacity = g.StatOverlayOpacity;
@@ -616,6 +617,7 @@ public class AhkConfigRoot
         g.GameLogDirectory = s.GameLogDirectory;
 
         // Stats
+        g.FloatingStats = s.FloatingStats;
         g.StatOverlayEnabled = s.StatOverlayEnabled ? 1 : 0;
         g.StatOverlayFontSize = s.StatOverlayFontSize;
         g.StatOverlayOpacity = s.StatOverlayOpacity;
@@ -1795,6 +1797,9 @@ public class AhkGlobalSettings
 
     [JsonPropertyName("IncludeNpcDamage")]
     public int? IncludeNpcDamage { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FloatingStats { get; set; }
 
     [JsonPropertyName("StatOverlayEnabled")]
     public int StatOverlayEnabled { get; set; } = 1;

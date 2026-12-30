@@ -1626,7 +1626,7 @@ public sealed class ThumbnailManager : IDisposable
             // Sync stat overlays with the master ON/OFF toggle. When the user
             // flips the switch in Settings, ReapplySettings is the path that
             // creates / tears down windows so the change is immediate.
-            if (!s.StatOverlayEnabled)
+            if (!s.StatOverlayEnabled || !s.FloatingStats)
             {
                 // Master off: destroy every live overlay (positions are persisted
                 // by DestroyStatWindowsForCharacter, so toggling back on restores them).
@@ -1642,6 +1642,8 @@ public sealed class ThumbnailManager : IDisposable
                         CreateStatWindowsForCharacter(thumb.CharacterName, eveHwnd);
                 }
             }
+
+            UpdateStatWindows();
 
             // Re-apply stat overlay settings (font size, opacity, topmost)
             foreach (var (_, statWin) in _statWindows)
@@ -2231,6 +2233,12 @@ public sealed class ThumbnailManager : IDisposable
         // the focus-aware block below.
         bool anyEveExists = _thumbnails.Count > 0;
         bool appVisibleContext = eveFocused || _settingsOpen;
+        bool inlineVisible = !s.HideStatsOnLostFocus || appVisibleContext;
+        if (_statsFocusVisible != inlineVisible)
+        {
+            _statsFocusVisible = inlineVisible;
+            UpdateStatWindows();
+        }
 
         if (s.HideThumbnailsOnLostFocus)
         {
@@ -5678,7 +5686,7 @@ public sealed class ThumbnailManager : IDisposable
 
     private void CreateStatWindowsForCharacter(string charName, IntPtr eveHwnd)
     {
-        if (string.IsNullOrEmpty(charName) || _statTracker == null) return;
+        if (!_settings.Settings.FloatingStats || string.IsNullOrEmpty(charName) || _statTracker == null) return;
 
         // ReapplySettings calls this for already-open windows too. Keep the saved place for re-enabling.
         if (_settings.Settings.OverlayMetricsFor(charName) == StatMetrics.None)
@@ -5828,9 +5836,32 @@ public sealed class ThumbnailManager : IDisposable
     }
 
     /// <summary>Update all stat overlay windows with current values from StatTrackerService.</summary>
+    private bool _statsFocusVisible = true;
+    private bool _hadInlineStats;
+
     private void UpdateStatWindows()
     {
-        if (_statTracker == null || _statWindows.IsEmpty) return;
+        if (_statTracker == null) return;
+        var s = _settings.Settings;
+        bool inline = s.StatOverlayEnabled && !s.FloatingStats && _statsFocusVisible;
+        if (inline || _hadInlineStats)
+        {
+            foreach (var thumb in _thumbnails.Values)
+            {
+                var name = thumb.CharacterName;
+                var metrics = inline && ThumbnailMenu.HasCharacter(name) ? s.OverlayMetricsFor(name) : StatMetrics.None;
+                string? text = null;
+                if (metrics != StatMetrics.None)
+                {
+                    text = _statTracker.GetOverlayText(name, metrics);
+                    if (string.IsNullOrEmpty(text))
+                        text = LocalizationService.Str("L.Stats.Waiting", "Waiting for data...");
+                }
+                thumb.SetStats(text, s);
+            }
+            _hadInlineStats = inline;
+        }
+        if (_statWindows.IsEmpty) return;
 
         // Auto-destroy stat windows for characters no longer online
         var activeNames = _thumbnails.Values

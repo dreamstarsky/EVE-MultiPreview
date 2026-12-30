@@ -749,6 +749,7 @@ public class AppSettings
     // last client back to the first (or first back to the last when reversing).
     public bool CycleWrapSoundEnabled { get; set; } = false;
     public string CycleWrapSoundFile { get; set; } = "";
+    public bool FloatingStats { get; set; }
     public bool StatOverlayEnabled { get; set; } = true;
 
     // ── Color Parsing Utility ────────────────────────────────────────

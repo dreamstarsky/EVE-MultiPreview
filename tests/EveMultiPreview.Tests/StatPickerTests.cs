@@ -16,10 +16,28 @@ public class StatPickerTests : IDisposable
     private Profile P => CharacterDirectory.Current(S);
 
     [Fact]
+    public void InlineStatsShowSelectedNumbersAndClearOnDisable() => Sta.Run(() =>
+    {
+        var overlay = new TextOverlayWindow();
+        overlay.UpdateCharacterName("Scout");
+        var text = new StatTrackerService().GetOverlayText("Scout", StatMetrics.DpsOut);
+        overlay.SetStats(text, S);
+        var box = (System.Windows.Controls.Viewbox)overlay.FindName("StatsBox");
+        var label = (System.Windows.Controls.TextBlock)overlay.FindName("StatsText");
+        Assert.Equal(System.Windows.Visibility.Visible, box.Visibility);
+        Assert.Contains("Out:", label.Text);
+        overlay.SetStats(null, S);
+        Assert.Equal(System.Windows.Visibility.Collapsed, box.Visibility);
+        Assert.Empty(label.Text);
+        overlay.Close();
+    });
+
+    [Fact]
     public void TurningOffTheLastNumberClosesTheLiveOverlayAndRestoresItsPlaceWhenReenabled() => Sta.Run(() =>
     {
         const string name = "Scout";
         S.StatOverlayEnabled = true;
+        S.FloatingStats = true;
         S.GlobalStatMetrics = StatMetrics.DpsOut | StatMetrics.IncludeNpc;
         S.StatWindowPositions[name] = new ThumbnailRect { X = -10000, Y = -10000, Width = 300, Height = 150 };
         using var manager = new ThumbnailManager(new WindowDiscoveryService(), _t.Service);

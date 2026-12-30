@@ -1802,7 +1802,8 @@
     <sys:String x:Key="L.S.Page.tools.stats.Desc">每个缩略图旁的实时数据：伤害、维修、采矿和 ISK。</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.Sec.tools.stats.overlay">叠加层</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.tools.stats.enabled">显示统计叠加层</sys:String> <!-- draft -->
-    <sys:String x:Key="L.S.tools.stats.enabled.Desc">为每个角色显示一个小窗口，包含下面选定的数据。用鼠标右键拖动；同时按住左键可调整大小。</sys:String> <!-- draft -->
+    <sys:String x:Key="L.S.tools.stats.enabled.Desc">默认在每个角色的主缩略图上显示下方选定的数据。</sys:String>
+    <sys:String x:Key="L.S.tools.stats.floating">使用独立统计窗口</sys:String>
     <sys:String x:Key="L.S.tools.stats.hideOnLostFocus">切换到其他应用时隐藏</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.tools.stats.hideOnLostFocus.Desc">当 EVE 和 MultiPreview 都不在前台时，统计窗口会隐藏。</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.Sec.tools.stats.numbers">数据</sys:String> <!-- draft -->

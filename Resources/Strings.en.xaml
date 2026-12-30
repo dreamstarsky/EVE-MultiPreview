@@ -1784,7 +1784,8 @@
     <sys:String x:Key="L.S.Page.tools.stats.Desc">Live numbers next to each thumbnail: damage, repairs, mining and ISK.</sys:String>
     <sys:String x:Key="L.S.Sec.tools.stats.overlay">Overlay</sys:String>
     <sys:String x:Key="L.S.tools.stats.enabled">Show the stats overlay</sys:String>
-    <sys:String x:Key="L.S.tools.stats.enabled.Desc">A small window per character with the numbers chosen below. Drag it with the right mouse button; hold the left button too to resize it.</sys:String>
+    <sys:String x:Key="L.S.tools.stats.enabled.Desc">Show the selected numbers on each main thumbnail by default.</sys:String>
+    <sys:String x:Key="L.S.tools.stats.floating">Use separate stats windows</sys:String>
     <sys:String x:Key="L.S.tools.stats.hideOnLostFocus">Hide when you switch to another app</sys:String>
     <sys:String x:Key="L.S.tools.stats.hideOnLostFocus.Desc">Stats windows hide while neither EVE nor MultiPreview is in front.</sys:String>
     <sys:String x:Key="L.S.Sec.tools.stats.numbers">Numbers</sys:String>

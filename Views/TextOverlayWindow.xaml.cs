@@ -124,6 +124,7 @@ public partial class TextOverlayWindow : Window
 
     public void UpdateCharacterName(string name)
     {
+        StatsBox.Visibility = Visibility.Collapsed;
         _rawName = name ?? "";
         // Back at the login screen nobody is logged in: the last character's counts are not this thumbnail's (the manager
         // sends none to a login screen, so nothing else would clear them). The next character's come with the next tick.
@@ -446,6 +447,32 @@ public partial class TextOverlayWindow : Window
     /// <summary>Move the cycle-exclusion badge to one of nine anchor points so
     /// it can be kept clear of the character name / system / process-stats
     /// overlays. Issue #41.</summary>
+    public void SetStats(string? text, Models.AppSettings s)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            StatsBox.Visibility = Visibility.Collapsed;
+            StatsText.Text = "";
+            return;
+        }
+        var anchor = SettingsUi.ThumbnailFields.Anchor(s.StatOverlayAnchor);
+        Anchor(StatsBox, anchor);
+        if (anchor == "TopLeft")
+            StatsBox.Margin = new Thickness(4, TextOverlayPanel.Margin.Top + TextOverlayPanel.ActualHeight + 4, 4, 4);
+        StatsText.Text = s.StatOverlayShowName && NameOverlay.Visibility != Visibility.Visible
+            ? ShownName() + Environment.NewLine + text : text;
+        StatsText.FontSize = Math.Clamp(s.StatOverlayFontSize, 1, 100) * 96.0 / 72;
+        StatsBox.Opacity = Math.Clamp(s.StatOverlayOpacity / 255.0, 0, 1);
+        var bg = Models.AppSettings.ParseColor(s.StatOverlayBgColor, Colors.Black);
+        bg.A = (byte)Math.Clamp(s.StatOverlayBgOpacity, 0, 255);
+        if (StatsBackground.Background is not SolidColorBrush back || back.Color != bg)
+            StatsBackground.Background = new SolidColorBrush(bg);
+        var fg = Models.AppSettings.ParseColor(s.StatOverlayTextColor, Colors.White);
+        if (StatsText.Foreground is not SolidColorBrush front || front.Color != fg)
+            StatsText.Foreground = new SolidColorBrush(fg);
+        StatsBox.Visibility = Visibility.Visible;
+    }
+
     public void SetCycleExclusionPosition(string position) => Anchor(ExclusionBadge, position ?? "TopLeft");
 
     /// <summary>Place an overlay element at one of nine anchor points, inset from the edge.</summary>

@@ -12,6 +12,11 @@
         Title="TextOverlay">
 
     <Grid x:Name="OverlayRoot">
+        <Viewbox x:Name="StatsBox" Visibility="Collapsed" StretchDirection="DownOnly">
+            <Border x:Name="StatsBackground" Padding="4,2" CornerRadius="3">
+                <TextBlock x:Name="StatsText" FontFamily="Consolas"/>
+            </Border>
+        </Viewbox>
         <!-- Cycle-exclusion indicator (issue #16 / #27 / #40) — small badge in
              the top-LEFT corner, mirroring the alert-count badge in the top
              right. Replaces the earlier corner-to-corner red X strikeout,
