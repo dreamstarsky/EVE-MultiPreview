@@ -295,6 +295,25 @@ public class CustomAlertReaderTests : IDisposable
         Assert.Contains("alert:attack:critical", golden.Game(Hit));
     }
 
+    [Theory]
+    [InlineData("从<localized hint=\"Jita\">吉他跳到<localized hint=\"Amarr\">艾玛")]
+    [InlineData("正在从 <localized hint=\"Amarr Station\">艾玛空间站 离站进入 <localized hint=\"Amarr\">艾玛 恒星系。")]
+    public void ChineseTravelKeepsVerbsAfterUnclosedNames(string text)
+    {
+        using var golden = new GoldenLog(headerKey: "收听者");
+        Assert.Contains("system:Amarr", golden.Game(Stamp + "(None) " + text));
+    }
+
+    [Fact]
+    public void ChineseLocalLogUpdatesSystem()
+    {
+        using var golden = new GoldenLog();
+        var local = ChannelLog(golden, "本地", Listener);
+        golden.Poll();
+        Say(local, Stamp + "EVE系统 > 频道更换为本地：吉他");
+        Assert.Contains("system:吉他", golden.Poll());
+    }
+
     [Fact]
     public void ARuleOnLocal_ReadsTheLocalLog_BesideTheSystem_AndTakesOnNoOtherLog()
     {
@@ -822,7 +841,7 @@ public class CustomAlertReaderTests : IDisposable
         type.GetMethod("StartFileWatchers", Any)!.Invoke(golden.Monitor, null);   // Start's step, without its thread
         var chat = (FileSystemWatcher)type.GetField("_chatWatcher", Any)!.GetValue(golden.Monitor)!;
         var game = (FileSystemWatcher)type.GetField("_gameWatcher", Any)!.GetValue(golden.Monitor)!;
-        Assert.Equal(new[] { "Local_*.txt", "Fleet_*.txt" }, chat.Filters.ToArray());
+        Assert.Equal(new[] { "Local_*.txt", "本地_*.txt", "Fleet_*.txt" }, chat.Filters.ToArray());
         Assert.Equal(new[] { "*.txt" }, game.Filters.ToArray());
 
         // The wiring (T1-1): the chat watcher's own Created event, raised the way the framework raises it, reaches the
@@ -834,11 +853,11 @@ public class CustomAlertReaderTests : IDisposable
 
         golden.Monitor.SetCustomRules(Engine(Rule("cyno", channel: "Corp"), Rule("cyno", channel: "Local", id: "ef56ab78")));
         Assert.Same(chat, type.GetField("_chatWatcher", Any)!.GetValue(golden.Monitor));
-        Assert.Equal(new[] { "Local_*.txt", "Corp_*.txt" }, chat.Filters.ToArray());
+        Assert.Equal(new[] { "Local_*.txt", "本地_*.txt", "Corp_*.txt" }, chat.Filters.ToArray());
         Assert.True(chat.EnableRaisingEvents);
 
         golden.Monitor.SetCustomRules(null);
-        Assert.Equal(new[] { "Local_*.txt" }, chat.Filters.ToArray());
+        Assert.Equal(new[] { "Local_*.txt", "本地_*.txt" }, chat.Filters.ToArray());
         Assert.True(chat.EnableRaisingEvents);
         Assert.Equal(new[] { "*.txt" }, game.Filters.ToArray());
     }
@@ -1167,6 +1186,8 @@ public class CustomAlertReaderTests : IDisposable
     [InlineData("Local_Intel_20260101_000000_9900000001.txt", false)]
     [InlineData("Local_20260101_000000_9900000001_Intel.txt", false)]
     [InlineData("Local_2026_000000_9900000001.txt", false)]
+    [InlineData("本地_20261229_172800_9900000001.txt", true)]
+    [InlineData("本地_情报_20261229_172800.txt", false)]
     [InlineData("Local_notes.txt", false)]
     [InlineData("Local_20260101_000000_9900000001.txt.bak", false)]
     public void OnlyAFileNamedLikeALocalLog_IsScannedAsOne(string name, bool taken)

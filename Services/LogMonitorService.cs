@@ -1460,10 +1460,10 @@ public sealed class LogMonitorService : IDisposable
     /// wildcard (CustomRuleCheck refuses one), and Windows ignores case in both the watcher and the scan.</summary>
     public static IReadOnlyList<string> ChatWatchFilters(CustomAlertEngine? engine)
     {
-        var filters = new List<string> { LocalChannel + "_*.txt" };
+        var filters = new List<string> { LocalChannel + "_*.txt", ChineseLocalChannel + "_*.txt" };
         if (engine != null)
             foreach (var channel in engine.Channels)
-                if (!string.Equals(channel, LocalChannel, StringComparison.OrdinalIgnoreCase))
+                if (channel != ChineseLocalChannel && !string.Equals(channel, LocalChannel, StringComparison.OrdinalIgnoreCase))
                     filters.Add(channel + "_*.txt");
         return filters;
     }
@@ -1489,7 +1489,7 @@ public sealed class LogMonitorService : IDisposable
     }
 
     /// <summary>The Local chat logs a scan takes on (for the system each character is in): the folder's files named
-    /// Local_‹yyyymmdd›_‹hhmmss›.txt, with or without _‹character id› before the ".txt", newest first, as full paths:
+    /// Local or 本地 followed by _‹yyyymmdd›_‹hhmmss›.txt, with or without _‹character id› before the ".txt", newest first, as full paths:
     /// the 12 newest however old (a day-old session still has its logs read), plus every other one written in the last
     /// 30 minutes (a client per character: with more than twelve logged in, twelve would leave some unread), at most
     /// 50 in all. Times are compared in UTC, as for <see cref="RecentGameLogs"/>. The log of another channel whose
@@ -1499,8 +1499,10 @@ public sealed class LogMonitorService : IDisposable
     {
         var cutoff = now.ToUniversalTime() - GameLogWindow;
         return LogTimes(folder, "Local_*.txt", now)
+            .Concat(LogTimes(folder, ChineseLocalChannel + "_*.txt", now))
             .OrderByDescending(x => x.Written)
-            .Where(x => ChannelLogOwner(Path.GetFileName(x.Path), LocalChannel) != null)
+            .Where(x => ChannelLogOwner(Path.GetFileName(x.Path), LocalChannel) != null
+                     || ChannelLogOwner(Path.GetFileName(x.Path), ChineseLocalChannel) != null)
             .TakeWhile((x, rank) => rank < LocalLogsTaken || x.Written >= cutoff)   // newest first: the first stale one past the twelve ends the walk
             .Take(GameLogsTaken)
             .Select(x => x.Path)
@@ -1934,6 +1936,7 @@ public sealed class LogMonitorService : IDisposable
 
     /// <summary>The name of the chat channel whose logs are read for the system (Local_*.txt).</summary>
     public const string LocalChannel = "Local";
+    private const string ChineseLocalChannel = "本地";
 
     /// <summary>The most logs of one rule channel a scan takes on.</summary>
     public const int ChannelLogsTaken = 12;
@@ -3017,6 +3020,12 @@ public sealed class LogMonitorService : IDisposable
         return letter;
     }
 
+    // A Chinese client may omit both the star and closing tag. Keep sentence text
+    // attached to the displayed name when replacing it with its English hint.
+    private static readonly Regex ChineseTail = new(
+        @"跳到|\s+离站进入\s+|\s+恒星系。",
+        RegexOptions.Compiled);
+
     internal static string ResolveLocalizedNames(string line)
     {
         if (line.IndexOf("<localized", StringComparison.OrdinalIgnoreCase) < 0) return line;
@@ -3036,7 +3045,15 @@ public sealed class LogMonitorService : IDisposable
             // module-name list covers that case.
             bool hintEn = IsAsciiName(hint);
             bool bodyEn = IsAsciiName(body);
-            if (hintEn && !bodyEn) return hint;
+            if (hintEn && !bodyEn)
+            {
+                if (!m.Value.EndsWith('*') && !m.Value.EndsWith("</localized>", StringComparison.OrdinalIgnoreCase))
+                {
+                    var tail = ChineseTail.Match(body);
+                    if (tail.Success) return hint + body[tail.Index..];
+                }
+                return hint;
+            }
             if (bodyEn && !hintEn) return body;
             return string.IsNullOrEmpty(hint) ? body : hint;
         });

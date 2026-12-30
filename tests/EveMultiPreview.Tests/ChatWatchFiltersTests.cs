@@ -29,14 +29,14 @@ public class ChatWatchFiltersTests : IDisposable
     [Fact]
     public void WithNoRules_OnlyLocalWakesTheReader_AsBefore()
     {
-        Assert.Equal(new[] { "Local_*.txt" }, LogMonitorService.ChatWatchFilters(null));
+        Assert.Equal(new[] { "Local_*.txt", "本地_*.txt" }, LogMonitorService.ChatWatchFilters(null));
     }
 
     [Fact]
     public void EachRuleChannelIsAddedBehindLocal_OnceEach_AndLocalIsNeverRepeated()
     {
         var filters = LogMonitorService.ChatWatchFilters(Engine("Fleet", "local", "Corp", "FLEET"));
-        Assert.Equal(new[] { "Local_*.txt", "Fleet_*.txt", "Corp_*.txt" }, filters);     // Local first, however the rules name it
+        Assert.Equal(new[] { "Local_*.txt", "本地_*.txt", "Fleet_*.txt", "Corp_*.txt" }, filters);     // Local first, however the rules name it
     }
 
     [Fact]
