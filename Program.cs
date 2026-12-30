@@ -18,6 +18,10 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // The UAC helper must finish before the single-instance handoff.
+        if (args is ["--write-rtss-profile", var value])
+            return int.TryParse(value, out int fps) ? RtssProfileService.WriteElevated(fps) : 87;
+
         if (args.Length > 0 && AnotherInstanceRuns())
         {
             var outcome = RemoteCommandLine.Forward(args, command =>

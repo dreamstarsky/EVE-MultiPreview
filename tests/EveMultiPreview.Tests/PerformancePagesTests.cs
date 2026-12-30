@@ -10,6 +10,27 @@ namespace EveMultiPreview.Tests;
 
 public class PerformancePagesTests : IDisposable
 {
+    [Theory]
+    [InlineData(5, 200000)]
+    [InlineData(10, 100000)]
+    [InlineData(15, 66667)]
+    [InlineData(30, 33333)]
+    [InlineData(60, 16667)]
+    public void BackgroundLimitKeepsOtherSettingsAndRemovesForegroundCap(int fps, int micros)
+    {
+        const string old = "[Framerate]\nLimit=60\nIdleLimitTime=0\nPassiveWait=1\n[OSD]\nLimit=7";
+        string profile = RtssProfileService.GenerateProfileContent(fps, old);
+        Assert.Contains($"IdleLimitTime={micros}\r\n", profile);
+        Assert.Contains("PassiveWait=1", profile);
+        Assert.Contains("[OSD]\r\nLimit=7", profile);
+        Assert.DoesNotContain("Limit=60", profile);
+        Assert.True(RtssProfileService.ProfileMatches(fps, profile));
+        Assert.False(RtssProfileService.ProfileMatches(fps + 1, profile));
+        Assert.False(RtssProfileService.ProfileMatches(fps, profile.Replace("Limit=0", "Limit=60")));
+        Assert.Equal(profile, RtssProfileService.GenerateProfileContent(fps, profile));
+        Assert.True(RtssProfileService.ProfileMatches(fps, RtssProfileService.GenerateProfileContent(fps)));
+    }
+
     private readonly TestSettings _t = new();
     public void Dispose() => _t.Dispose();
     private AppSettings S => _t.Service.Settings;

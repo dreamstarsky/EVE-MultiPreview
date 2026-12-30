@@ -1766,9 +1766,11 @@
     <sys:String x:Key="L.S.perf.fps.background">后台帧率</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.perf.fps.background.Desc">EVE 客户端不在前台时降到的帧率。用下方按钮应用到 RTSS。</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.perf.fps.applyRow">RTSS 配置文件</sys:String> <!-- draft -->
-    <sys:String x:Key="L.S.perf.fps.applyRow.Desc">向 RTSS 写入 EVE 配置文件并重启它。Windows 可能会请求权限。</sys:String> <!-- draft -->
+    <sys:String x:Key="L.S.perf.fps.applyRow.Desc">写入 EVE 后台限帧配置并刷新 RTSS。前台不限帧。Windows 可能会请求权限。</sys:String>
     <sys:String x:Key="L.S.Act.perf.fps.apply">应用到 RTSS（_A）</sys:String> <!-- draft -->
-    <sys:String x:Key="L.S.Perf.RtssApplied">RTSS 配置文件已就位。后台客户端现在会降到所选帧率。</sys:String> <!-- draft -->
+    <sys:String x:Key="L.S.Perf.RtssApplied">已核对配置并请求 RTSS 刷新。可开启 FPS 计数器查看实测帧率。</sys:String>
+    <sys:String x:Key="L.S.perf.fps.pending">配置缺失或与选择不符。请点击“应用到 RTSS”。</sys:String>
+    <sys:String x:Key="L.S.perf.fps.matched">配置文件与所选帧率匹配。开启 FPS 计数器后，将 EVE 切到后台查看实际帧率。</sys:String>
     <sys:String x:Key="L.S.Perf.RtssFailed">无法应用 RTSS 配置文件：{0}</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.Sec.perf.fps.counter">FPS 计数器</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.perf.fps.show">显示每个客户端的 FPS</sys:String> <!-- draft -->

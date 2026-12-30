@@ -40,10 +40,11 @@ public static class PerformanceActions
         ctx.Host.Toast(SettingsContext.Str("L.S.Perf.LowGpuDone"));
     }
 
-    /// <summary>Old OnApplyRtssProfile: writes EVE's RTSS profile and restarts RTSS (Windows may ask for permission).</summary>
+    /// <summary>Old OnApplyRtssProfile: writes EVE's RTSS profile and refreshes RTSS (Windows may ask for permission).</summary>
     public static void ApplyRtssProfile(SettingsContext ctx)
     {
         var (success, message) = RtssProfileService.GenerateProfile(FpsFor(ctx.S));
+        ctx.Host.Reload();
         ctx.Host.Toast(success ? SettingsContext.Str("L.S.Perf.RtssApplied")
             : string.Format(SettingsContext.Str("L.S.Perf.RtssFailed"), message));
     }

@@ -81,6 +81,14 @@ public static class PerformancePages
             {
                 Replaces = new[] { "CmbFpsLimit" },
             }),
+            new InfoItem("perf.fps.pending", InfoSeverity.Warning)
+            {
+                ShowIf = s => PerformanceActions.RtssInstalled() && !RtssProfileService.HasMatchingProfile(PerformanceActions.FpsFor(s)),
+            },
+            new InfoItem("perf.fps.matched", InfoSeverity.Info)
+            {
+                ShowIf = s => RtssProfileService.HasMatchingProfile(PerformanceActions.FpsFor(s)),
+            },
             new ActionRow("perf.fps.applyRow", new[]
             {
                 new ActionDef("perf.fps.apply", PerformanceActions.ApplyRtssProfile) { Replaces = new[] { "OnApplyRtssProfile" } },

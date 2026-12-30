@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using System.Linq;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -7,7 +9,7 @@ namespace EveMultiPreview.Services;
 /// <summary>
 /// Generates an RTSS (RivaTuner Statistics Server) profile for exefile.exe.
 /// Supports: (1) elevated subprocess for auto-install, (2) manual clipboard install.
-/// Profile format matches the AHK pre-release exactly — uses IdleLimitTime for background FPS.
+/// Uses IdleLimitTime for background FPS.
 /// </summary>
 public static class RtssProfileService
 {
@@ -64,254 +66,150 @@ public static class RtssProfileService
         return Path.Combine(installDir, ProfileDirName, ProfileFileName);
     }
 
-    /// <summary>
-    /// Generates the full RTSS profile content for exefile.exe.
-    /// Uses IdleLimitTime (microseconds) = 1,000,000 / targetFPS for background limiting.
-    /// Profile format matches the AHK pre-release exactly.
-    /// </summary>
-    public static string GenerateProfileContent(int fpsLimit)
+    // Only manage the framerate section. Preserve the user's OSD and hook settings.
+    public static string GenerateProfileContent(int fpsLimit, string existing = "")
     {
-        // RTSS uses IdleLimitTime in microseconds: 1,000,000 / targetFPS
-        long idleTime = (long)Math.Round(1_000_000.0 / fpsLimit);
-        string timestamp = DateTime.Now.ToString("dd-MM-yyyy, HH:mm:ss");
-
-        return
-            "[OSD]\n" +
-            "EnableOSD=0\n" +
-            "EnableBgnd=1\n" +
-            "EnableFill=1\n" +
-            "EnableStat=0\n" +
-            "BaseColor=00FF8000\n" +
-            "BgndColor=00000000\n" +
-            "FillColor=80000000\n" +
-            "PositionX=1\n" +
-            "PositionY=1\n" +
-            "ZoomRatio=2\n" +
-            "CoordinateSpace=0\n" +
-            "EnableFrameColorBar=0\n" +
-            "FrameColorBarMode=0\n" +
-            "RefreshPeriod=500\n" +
-            "IntegerFramerate=1\n" +
-            "MaximumFrametime=0\n" +
-            "EnableFrametimeHistory=0\n" +
-            "FrametimeHistoryWidth=-32\n" +
-            "FrametimeHistoryHeight=-4\n" +
-            "FrametimeHistoryStyle=0\n" +
-            "ScaleToFit=0\n" +
-            "[Statistics]\n" +
-            "FramerateAveragingInterval=1000\n" +
-            "PeakFramerateCalc=0\n" +
-            "PercentileCalc=0\n" +
-            "FrametimeCalc=0\n" +
-            "PercentileBuffer=0\n" +
-            "[Framerate]\n" +
-            "Limit=60\n" +
-            "LimitDenominator=1\n" +
-            "LimitTime=0\n" +
-            "LimitTimeDenominator=1\n" +
-            "SyncDisplay=0\n" +
-            "SyncScanline0=0\n" +
-            "SyncScanline1=0\n" +
-            "SyncPeriods=0\n" +
-            "SyncLimiter=0\n" +
-            "PassiveWait=1\n" +
-            "ReflexSleep=0\n" +
-            "ReflexSetLatencyMarker=1\n" +
-            "EnableIdleMode=1\n" +
-            "IdleModeDetectionDelay=2000\n" +
-            $"IdleLimitTime={idleTime}\n" +
-            "[Hooking]\n" +
-            "EnableHooking=1\n" +
-            "EnableFloatingInjectionAddress=0\n" +
-            "EnableDynamicOffsetDetection=0\n" +
-            "HookLoadLibrary=0\n" +
-            "HookDirectDraw=1\n" +
-            "HookDirect3D8=1\n" +
-            "HookDirect3D9=1\n" +
-            "HookDirect3DSwapChain9Present=1\n" +
-            "HookDXGI=1\n" +
-            "HookDirect3D12=1\n" +
-            "HookOpenGL=1\n" +
-            "HookVulkan=1\n" +
-            "InjectionDelay=15000\n" +
-            "UseDetours=0\n" +
-            "[Font]\n" +
-            "Height=-9\n" +
-            "Weight=400\n" +
-            "Face=Unispace\n" +
-            "Load=\n" +
-            "[RendererDirect3D8]\n" +
-            "Implementation=2\n" +
-            "[RendererDirect3D9]\n" +
-            "Implementation=2\n" +
-            "[RendererDirect3D10]\n" +
-            "Implementation=2\n" +
-            "[RendererDirect3D11]\n" +
-            "Implementation=2\n" +
-            "[RendererDirect3D12]\n" +
-            "Implementation=2\n" +
-            "[RendererOpenGL]\n" +
-            "Implementation=2\n" +
-            "[RendererVulkan]\n" +
-            "Implementation=2\n" +
-            "[Info]\n" +
-            $"Timestamp={timestamp}\n";
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(fpsLimit);
+        string[] settings = { "Limit=0", "LimitTime=0", "EnableIdleMode=1",
+            "IdleModeDetectionDelay=2000", $"IdleLimitTime={(int)Math.Round(1_000_000.0 / fpsLimit)}" };
+        var lines = existing.ReplaceLineEndings("\n").TrimEnd('\n').Split('\n').ToList();
+        if (existing.Length == 0) lines.Clear();
+        int section = lines.FindIndex(l => l.Trim().Equals("[Framerate]", StringComparison.OrdinalIgnoreCase));
+        if (section < 0)
+        {
+            section = lines.Count;
+            lines.Add("[Framerate]");
+        }
+        int end = section + 1;
+        while (end < lines.Count && !lines[end].TrimStart().StartsWith('[')) end++;
+        for (int i = end - 1; i > section; i--)
+        {
+            var key = lines[i].Split('=', 2)[0].Trim();
+            if (settings.Any(entry => entry.StartsWith(key + "=", StringComparison.OrdinalIgnoreCase)))
+                lines.RemoveAt(i);
+        }
+        lines.InsertRange(section + 1, settings);
+        return string.Join("\r\n", lines) + "\r\n";
     }
 
-    /// <summary>
-    /// Restarts RTSS so it picks up the new profile.
-    /// Uses elevated ShellExecute to taskkill and relaunch since RTSS runs elevated.
-    /// </summary>
-    public static void RestartRtss()
+    public static bool ProfileMatches(int fps, string content)
     {
-        var installDir = GetInstallDir();
-        if (installDir == null) return;
-
-        var rtssExe = Path.Combine(installDir, "RTSS.exe");
-        bool isRunning = Process.GetProcessesByName("RTSS").Length > 0;
-
-        if (isRunning)
+        bool inSection = false;
+        var values = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in content.Split('\n'))
         {
-            try
-            {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = "cmd.exe",
-                    Arguments = $"/c taskkill /IM RTSS.exe /F & timeout /t 1 /nobreak >nul & start \"\" \"{rtssExe}\"",
-                    Verb = "runas",
-                    UseShellExecute = true,
-                    WindowStyle = ProcessWindowStyle.Hidden,
-                    CreateNoWindow = true
-                };
-                var proc = Process.Start(psi);
-                proc?.WaitForExit(5000);
-                Debug.WriteLine("[RTSS:Restart] ✅ RTSS restarted");
-            }
-            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-            {
-                Debug.WriteLine("[RTSS:Restart] ⚠ User cancelled UAC for restart");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[RTSS:Restart] ❌ Error: {ex.Message}");
-            }
+            var entry = line.Trim();
+            if (entry.StartsWith('[')) inSection = entry.Equals("[Framerate]", StringComparison.OrdinalIgnoreCase);
+            else if (inSection && entry.Split('=', 2) is [var key, var value])
+                values[key.Trim()] = value.Trim();
         }
-        else
-        {
-            try
-            {
-                Process.Start(new ProcessStartInfo { FileName = rtssExe, UseShellExecute = true });
-                Debug.WriteLine("[RTSS:Restart] ✅ RTSS launched");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[RTSS:Restart] ❌ Could not start RTSS: {ex.Message}");
-            }
-        }
+        return fps > 0 && values.TryGetValue("IdleLimitTime", out var time)
+            && int.TryParse(time, out int micros) && micros == (int)Math.Round(1_000_000.0 / fps)
+            && values.TryGetValue("EnableIdleMode", out var enabled) && enabled == "1"
+            && values.TryGetValue("Limit", out var limit) && limit == "0"
+            && values.TryGetValue("LimitTime", out var period) && period == "0";
     }
 
-    /// <summary>
-    /// Attempts to write the RTSS profile directly (works if Profiles dir is writable).
-    /// Falls back to spawning an elevated cmd /c copy to write with admin rights.
-    /// Does NOT require the main app to run as admin.
-    /// On success, attempts to restart RTSS so the new profile takes effect.
-    /// </summary>
-    public static (bool success, string message) GenerateProfile(int fpsLimit)
+    public static bool HasMatchingProfile(int fps)
     {
-        var installDir = GetInstallDir();
-        if (installDir == null)
-            return (false, "RTSS not found. Install RivaTuner Statistics Server first.");
+        try { return GetProfilePath() is { } path && File.Exists(path) && ProfileMatches(fps, File.ReadAllText(path)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
 
-        var profileDir = Path.Combine(installDir, ProfileDirName);
-        var profilePath = Path.Combine(profileDir, ProfileFileName);
-        var content = GenerateProfileContent(fpsLimit);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void UpdateProfiles();
 
-        // ── Try 1: Direct write (works if user has folder permissions) ──
+    private static (bool success, string message) Refresh(string dir, int fps)
+    {
+        if (!HasMatchingProfile(fps)) return (false, "RTSS profile verification failed.");
         try
         {
-            if (!Directory.Exists(profileDir))
-                Directory.CreateDirectory(profileDir);
-
-            // Backup existing profile
-            if (File.Exists(profilePath))
+            var servers = Process.GetProcessesByName("RTSS");
+            foreach (var server in servers) server.Dispose();
+            if (servers.Length == 0)
             {
-                var backup = profilePath + ".bak";
-                File.Copy(profilePath, backup, overwrite: true);
-                Debug.WriteLine($"[RTSS:Profile] 💾 Backup created: {backup}");
+                using var started = Process.Start(new ProcessStartInfo(Path.Combine(dir, "RTSS.exe")) { UseShellExecute = true });
+                if (started == null || started.WaitForExit(750))
+                    return (false, "Profile saved, but RTSS did not start.");
             }
-
-            File.WriteAllText(profilePath, content);
-            Debug.WriteLine($"[RTSS:Profile] ✅ Profile written directly: {profilePath} (Idle FPS={fpsLimit})");
-
-            // Restart RTSS to pick up the new profile
-            RestartRtss();
-
-            return (true, $"RTSS profile created!\n\n📁 {profilePath}\n⚡ Idle FPS limit: {fpsLimit}\n\nRTSS has been restarted to apply the profile.");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            Debug.WriteLine("[RTSS:Profile] ⚠ Direct write denied, trying elevated copy...");
-        }
-        catch (Exception ex) when (ex is not UnauthorizedAccessException)
-        {
-            Debug.WriteLine($"[RTSS:Profile] ❌ Direct write error: {ex.Message}");
-            return (false, $"Error writing RTSS profile: {ex.Message}");
-        }
-
-        // ── Try 2: Elevated subprocess (UAC prompt for copy only) ──
-        try
-        {
-            // Write content to a temp file, then copy it elevated
-            var tempFile = Path.Combine(Path.GetTempPath(), "evex_rtss_profile.cfg");
-            File.WriteAllText(tempFile, content);
-
-            // Ensure the Profiles directory exists (elevated mkdir + copy)
-            var script =
-                $"if not exist \"{profileDir}\" mkdir \"{profileDir}\" & " +
-                $"if exist \"{profilePath}\" copy /Y \"{profilePath}\" \"{profilePath}.bak\" & " +
-                $"copy /Y \"{tempFile}\" \"{profilePath}\"";
-
-            var psi = new ProcessStartInfo
+            // RTSS SDK: notify existing clients without killing the server.
+            var dll = Path.Combine(dir, Environment.Is64BitProcess ? "RTSSHooks64.dll" : "RTSSHooks.dll");
+            var library = NativeLibrary.Load(dll);
+            try
             {
-                FileName = "cmd.exe",
-                Arguments = $"/c {script}",
-                Verb = "runas",          // triggers UAC prompt
-                UseShellExecute = true,  // required for Verb
-                WindowStyle = ProcessWindowStyle.Hidden,
-                CreateNoWindow = true
-            };
-
-            var proc = Process.Start(psi);
-            proc?.WaitForExit(10_000);
-
-            // Clean up temp file
-            try { File.Delete(tempFile); } catch { /* ignore */ }
-
-            if (proc?.ExitCode == 0)
-            {
-                Debug.WriteLine($"[RTSS:Profile] ✅ Profile written via elevation: {profilePath}");
-
-                // Restart RTSS to pick up the new profile
-                RestartRtss();
-
-                return (true, $"RTSS profile created!\n\n📁 {profilePath}\n⚡ Idle FPS limit: {fpsLimit}\n\nRTSS has been restarted to apply the profile.");
+                var update = NativeLibrary.GetExport(library, "UpdateProfiles");
+                Marshal.GetDelegateForFunctionPointer<UpdateProfiles>(update)();
             }
-            else
-            {
-                Debug.WriteLine($"[RTSS:Profile] ❌ Elevated copy failed (exit={proc?.ExitCode})");
-                return (false, $"Elevated copy failed. Use Manual Install instead.");
-            }
-        }
-        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        {
-            // User cancelled UAC prompt
-            Debug.WriteLine("[RTSS:Profile] ⚠ User cancelled UAC prompt");
-            return (false, "Admin permission was declined.\nUse Manual Install to copy the file yourself.");
+            finally { NativeLibrary.Free(library); }
+            return (true, $"RTSS profile saved and refresh requested ({fps} FPS in background).");
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[RTSS:Profile] ❌ Elevated copy error: {ex.Message}");
-            return (false, $"Error during elevated install: {ex.Message}\nUse Manual Install instead.");
+            return (false, $"Profile saved. Restart RTSS manually. {ex.Message}");
         }
+    }
+
+    // Only the FPS preset crosses the elevation boundary. The helper resolves
+    // the RTSS installation itself and never takes a path or script as input.
+    internal static int WriteElevated(int fps)
+    {
+        if (fps is not (5 or 10 or 15 or 30 or 60)) return 87;
+        try
+        {
+            WriteProfile(fps);
+            return HasMatchingProfile(fps) ? 0 : 13;
+        }
+        catch (Exception ex) { return ex.HResult; }
+    }
+
+    private static void WriteProfile(int fps)
+    {
+        var path = GetProfilePath() ?? throw new DirectoryNotFoundException("RTSS not found.");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var existing = File.Exists(path) ? File.ReadAllText(path) : "";
+        var content = GenerateProfileContent(fps, existing);
+        var temp = path + "." + Path.GetRandomFileName();
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write))
+            using (var writer = new StreamWriter(stream))
+                writer.Write(content);
+            if (File.Exists(path)) File.Replace(temp, path, path + ".bak");
+            else File.Move(temp, path);
+        }
+        finally
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { }
+        }
+    }
+
+    public static (bool success, string message) GenerateProfile(int fpsLimit)
+    {
+        var dir = GetInstallDir();
+        if (dir == null) return (false, "RTSS not found.");
+        if (fpsLimit is not (5 or 10 or 15 or 30 or 60)) return (false, "Invalid FPS preset.");
+        try
+        {
+            if (!HasMatchingProfile(fpsLimit))
+            {
+                try { WriteProfile(fpsLimit); }
+                catch (UnauthorizedAccessException)
+                {
+                    var start = new ProcessStartInfo
+                    {
+                        FileName = Environment.ProcessPath ?? throw new InvalidOperationException("Missing executable path."),
+                        Arguments = $"--write-rtss-profile {fpsLimit}",
+                        Verb = "runas",
+                        UseShellExecute = true,
+                        WindowStyle = ProcessWindowStyle.Hidden
+                    };
+                    using var helper = Process.Start(start);
+                    if (helper == null || !helper.WaitForExit(15000)) return (false, "RTSS profile write timed out.");
+                    if (helper.ExitCode != 0) return (false, $"RTSS profile write failed (0x{helper.ExitCode:X8}).");
+                }
+            }
+            return Refresh(dir, fpsLimit);
+        }
+        catch (Exception ex) { return (false, ex.Message); }
     }
 }

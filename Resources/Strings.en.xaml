@@ -1748,9 +1748,11 @@
     <sys:String x:Key="L.S.perf.fps.background">Background frame rate</sys:String>
     <sys:String x:Key="L.S.perf.fps.background.Desc">The frame rate EVE clients drop to while they aren't in front. Apply it to RTSS with the button below.</sys:String>
     <sys:String x:Key="L.S.perf.fps.applyRow">RTSS profile</sys:String>
-    <sys:String x:Key="L.S.perf.fps.applyRow.Desc">Writes an EVE profile into RTSS and restarts it. Windows may ask for permission.</sys:String>
+    <sys:String x:Key="L.S.perf.fps.applyRow.Desc">Write the EVE background limit and refresh RTSS. Foreground FPS is uncapped. Windows may ask for permission.</sys:String>
     <sys:String x:Key="L.S.Act.perf.fps.apply">_Apply to RTSS</sys:String>
-    <sys:String x:Key="L.S.Perf.RtssApplied">The RTSS profile is in place. Background clients now drop to the chosen frame rate.</sys:String>
+    <sys:String x:Key="L.S.Perf.RtssApplied">Profile verified and reload requested. Check actual FPS with the counter.</sys:String>
+    <sys:String x:Key="L.S.perf.fps.pending">Profile missing or different. Click Apply to RTSS.</sys:String>
+    <sys:String x:Key="L.S.perf.fps.matched">Profile matches the selected limit. Enable the FPS counter and switch away from EVE to check actual FPS.</sys:String>
     <sys:String x:Key="L.S.Perf.RtssFailed">Couldn't apply the RTSS profile: {0}</sys:String>
     <sys:String x:Key="L.S.Sec.perf.fps.counter">FPS counter</sys:String>
     <sys:String x:Key="L.S.perf.fps.show">Show each client's FPS</sys:String>
