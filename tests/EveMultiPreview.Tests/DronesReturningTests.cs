@@ -88,7 +88,7 @@ public class DronesReturningTests
         var code = File.ReadAllText(RepoPaths.File("Services", "LogMonitorService.cs")).Replace("\r\n", "\n");
         Assert.Contains("    private volatile bool _dronesOn;\n", code);
         Assert.Contains("        _dronesOn = _enabledAlertTypes.TryGetValue(DronesReturning, out var dronesChosen) && dronesChosen;\n", code);
-        Assert.Contains("if (_dronesOn && notify && line.Contains(DronesReturningLine, StringComparison.Ordinal))", code);
+        Assert.Contains("if (_dronesOn && notify && (line.Contains(DronesReturningLine, StringComparison.Ordinal)", code);
         Assert.Equal(3, code.Split("_dronesOn").Length - 1);                          // the field, where it is set, the read
     }
 }

@@ -36,6 +36,11 @@ public static class EwarLines
     private const string Tag = " (combat) ";
     private const string NeutOpens = "<color=0xffe57f7f><b>";
     private const string NeutPhrase = " GJ</b><color=0x77ffffff><font size=10> energy neutralized </font>";
+    private const string ChineseNeut = " GJ</b><color=0x77ffffff><font size=10>能量中和</font>";
+    private const string ChineseSource = "<color=0xffffffff><b>";
+    private const string ChineseModule = "</b>的<color=0x77ffffff><font size=10>";
+    private const string ChineseJam = "</font><color=0xffffffff><b>正在干扰</b><color=0x77ffffff><font size=10>你</font>";
+    private const string ChineseBurst = "</font>令<color=0x77ffffff><font size=10>你的</font><color=0xffffffff><b>目标锁定丢失</b>";
     private const string JamOpens = "<color=0x77ffffff><font size=10>You're</font> <color=0xffffffff><b>jammed</b> <color=0x77ffffff><font size=10>by</font> ";
     private const string ModuleOpens = "<font size=10> - ";
 
@@ -72,10 +77,23 @@ public static class EwarLines
                 if (char.IsAsciiDigit(rest[at])) digits++;
                 at++;
             }
-            if (digits == 0 || !rest[at..].StartsWith(NeutPhrase, StringComparison.OrdinalIgnoreCase)) return false;
+            var phrase = rest[at..].StartsWith(ChineseNeut, StringComparison.OrdinalIgnoreCase) ? ChineseNeut : NeutPhrase;
+            if (digits == 0 || !rest[at..].StartsWith(phrase, StringComparison.OrdinalIgnoreCase)) return false;
             eventKey = Neutralized;
             severity = NeutralizedSeverity;
-            source = rest[(at + NeutPhrase.Length)..];
+            source = rest[(at + phrase.Length)..];
+            return true;
+        }
+
+        if ((on & JammedBit) != 0 && body.StartsWith(ChineseSource, StringComparison.OrdinalIgnoreCase)
+            && (body.TrimEnd().EndsWith(ChineseJam, StringComparison.OrdinalIgnoreCase)
+                || body.TrimEnd().EndsWith(ChineseBurst, StringComparison.OrdinalIgnoreCase)))
+        {
+            int module = body.IndexOf(ChineseModule, StringComparison.OrdinalIgnoreCase);
+            if (module <= ChineseSource.Length) return false;
+            eventKey = Jammed;
+            severity = JammedSeverity;
+            source = body[ChineseSource.Length..module];
             return true;
         }
 

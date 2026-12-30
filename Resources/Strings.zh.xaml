@@ -1625,9 +1625,9 @@
     <sys:String x:Key="L.Help.alerts.events.logs.Title">警报从哪里来</sys:String> <!-- draft -->
     <sys:String x:Key="L.Help.alerts.events.logs.Body">- **聊天日志**让 MultiPreview 知道每个客户端所在的星系。&#x0A;- **游戏日志**包含战斗、舰队、对话和采矿的记录，并为统计叠加层提供数据。&#x0A;&#x0A;两者默认开启，并从 EVE 的默认文件夹读取。只有移动过 EVE 日志时才需要更改文件夹。更改会立即生效，读取会从原位置继续，因此不会重复提示。</sys:String> <!-- draft -->
     <sys:String x:Key="L.Help.alerts.events.combat.Title">PVE 模式与受攻击边框</sys:String> <!-- draft -->
-    <sys:String x:Key="L.Help.alerts.events.combat.Body">**PVE 模式**适用于刷怪和任务：NPC 攻击或扰断你时不再触发警报，玩家仍会触发，但日志行中名字不带军团或联盟代号的玩家不会。不过，玩家或无人机的攻击未命中时仍会触发警报。游戏不是英文时，MultiPreview 无法从日志中读出攻击者的名字，会把该攻击者当作玩家，因此 PVE 模式会对每次受击都触发警报。&#x0A;&#x0A;**忽略立体炸弹伤害**可在客户端受到立体炸弹命中时避免缩略图闪烁：立体炸弹装备既不会触发攻击警报，也不会闪烁受攻击边框，而其他武器仍会触发警报，伤害也仍计入统计叠加层。&#x0A;&#x0A;**受攻击边框**在该客户端受到伤害时于缩略图上闪烁红色，并在最后一次受击几秒后消失。 你正在使用的客户端不会闪烁；在 **PVE 模式**下，NPC 的攻击不会触发闪烁。</sys:String> <!-- draft -->
+    <sys:String x:Key="L.Help.alerts.events.combat.Body">**PVE 模式**适用于刷怪和任务：NPC 攻击或扰断你时不再触发警报，玩家仍会触发，但日志行中名字不带军团或联盟代号的玩家不会。不过，玩家或无人机的攻击未命中时仍会触发警报。支持中文和英文受击日志。无法识别攻击者时会保留警报。&#x0A;&#x0A;**忽略立体炸弹伤害**可在客户端受到立体炸弹命中时避免缩略图闪烁：立体炸弹装备既不会触发攻击警报，也不会闪烁受攻击边框，而其他武器仍会触发警报，伤害也仍计入统计叠加层。&#x0A;&#x0A;**受攻击边框**在该客户端受到伤害时于缩略图上闪烁红色，并在最后一次受击几秒后消失。 你正在使用的客户端不会闪烁；在 **PVE 模式**下，NPC 的攻击不会触发闪烁。</sys:String> <!-- draft -->
     <sys:String x:Key="L.Help.alerts.events.table.Title">事件表</sys:String> <!-- draft -->
-    <sys:String x:Key="L.Help.alerts.events.table.Body">每一行是一种警报。&#x0A;- **严重程度**对每个事件是固定的。它决定事件的颜色、闪烁速度和通知选择（外观 &amp; 严重程度）。&#x0A;- **颜色**为单个事件指定专属颜色；↺ 恢复为严重程度的颜色。&#x0A;- **持续**是警报停留在缩略图上的时间。&#x0A;- **角标**在缩略图上统计该事件；**常亮**保持边框常亮而不闪烁。&#x0A;- **开启**可对所有人关闭该事件；分组仍可为其成员开启它（下方的按分组设置警报）。&#x0A;- **晶体损坏**仅适用于采矿模块，武器的晶体被摧毁时不会触发。&#x0A;- **无人机返航**在你开启之前保持关闭。只会读取 EVE 的英文召回日志行；游戏使用其他语言时，可以用自定义规则来匹配你的那一行。&#x0A;- **后勤空闲**在你为某个分组开启之前保持关闭。当某个后勤角色已有 20 秒没有发出远程维修，而你在同一星系的另一个角色正在受到伤害时，它会提醒你。为存放你后勤角色的分组开启它（下方的按分组设置警报）即可，且只有这类分组中的角色才算后勤；此表中的总开关不会标记任何人。日志里没有舰队名单，所以这里的舰队指你自己在同一星系的角色。&#x0A;&#x0A;**静默时间**可在几秒内阻止同一警报为某个角色重复触发。**按严重程度设置静默时间**（外观 &amp; 严重程度）可为每种严重程度单独设置。</sys:String> <!-- draft -->
+    <sys:String x:Key="L.Help.alerts.events.table.Body">每一行是一种警报。&#x0A;- **严重程度**对每个事件是固定的。它决定事件的颜色、闪烁速度和通知选择（外观 &amp; 严重程度）。&#x0A;- **颜色**为单个事件指定专属颜色；↺ 恢复为严重程度的颜色。&#x0A;- **持续**是警报停留在缩略图上的时间。&#x0A;- **角标**在缩略图上统计该事件；**常亮**保持边框常亮而不闪烁。&#x0A;- **开启**可对所有人关闭该事件；分组仍可为其成员开启它（下方的按分组设置警报）。&#x0A;- **晶体损坏**仅适用于采矿模块，武器的晶体被摧毁时不会触发。&#x0A;- **无人机返航**在你开启之前保持关闭。支持中文和英文客户端的无人机返航通知。&#x0A;- **后勤空闲**在你为某个分组开启之前保持关闭。当某个后勤角色已有 20 秒没有发出远程维修，而你在同一星系的另一个角色正在受到伤害时，它会提醒你。为存放你后勤角色的分组开启它（下方的按分组设置警报）即可，且只有这类分组中的角色才算后勤；此表中的总开关不会标记任何人。日志里没有舰队名单，所以这里的舰队指你自己在同一星系的角色。&#x0A;&#x0A;**静默时间**可在几秒内阻止同一警报为某个角色重复触发。**按严重程度设置静默时间**（外观 &amp; 严重程度）可为每种严重程度单独设置。</sys:String> <!-- draft -->
     <!-- Alerts › Look & severity (Plan 3c) -->
     <sys:String x:Key="L.S.Page.alerts.look">外观 &amp; 严重程度</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.Page.alerts.look.Desc">警报在缩略图上的外观、三种严重程度，以及色盲模式。</sys:String> <!-- draft -->
@@ -2387,9 +2387,9 @@
     <sys:String x:Key="L.AlertEvt.jammed">被干扰</sys:String> <!-- draft -->
     <sys:String x:Key="L.AlertEvt.dps_high">承受 DPS 过高</sys:String> <!-- draft -->
     <sys:String x:Key="L.AlertEvt.reps_stopped">维修停止</sys:String> <!-- draft -->
-    <sys:String x:Key="L.S.alerts.events.ewarNote">“电容被中和”和“被干扰”在你开启之前是关闭的，并且只从英文游戏客户端读取。</sys:String> <!-- draft -->
+    <sys:String x:Key="L.S.alerts.events.ewarNote">“电容被中和”和“被干扰”在你开启之前是关闭的，支持中文和英文游戏客户端。</sys:String> <!-- draft -->
     <sys:String x:Key="L.Help.alerts.events.ewar.Title">“电容被中和”和“被干扰”</sys:String> <!-- draft -->
-    <sys:String x:Key="L.Help.alerts.events.ewar.Body">两个常常出现在受到伤害之前的事件： **电容被中和** ，即能量中和器夺走你舰船的电容； **被干扰** ，即你的舰船受到干扰并失去锁定。&#x0A;&#x0A;- 两者在你于上面的表格中开启之前都是关闭的。&#x0A;- 每个事件在开始时触发一次警报，持续期间对该角色最多每 30 秒再触发一次。&#x0A;- 它们根据英文游戏客户端的文字读取。游戏使用其他语言时，它们不会触发任何警报。在表格中，只要有任何客户端的日志不是英文，这两行都会显示“仅限英文游戏客户端”；这行字可能一直保留，直到不再读取该客户端的旧日志，例如重启 MultiPreview 之后。&#x0A;- 开启 **PVE 模式** 时，中和或干扰你的 NPC 不会触发任何警报；日志行中名字不带军团或联盟代号的玩家也不会。&#x0A;- 抽取你电容的掠能器不包括在内，只包括中和器。</sys:String> <!-- draft -->
+    <sys:String x:Key="L.Help.alerts.events.ewar.Body">两个常常出现在受到伤害之前的事件： **电容被中和** ，即能量中和器夺走你舰船的电容； **被干扰** ，即你的舰船受到干扰并失去锁定。&#x0A;&#x0A;- 两者在你于上面的表格中开启之前都是关闭的。&#x0A;- 每个事件在开始时触发一次警报，持续期间对该角色最多每 30 秒再触发一次。&#x0A;- 支持中文和英文游戏日志，包含定向干扰和脉冲干扰导致的锁定丢失。&#x0A;- 开启 **PVE 模式** 时，中和或干扰你的 NPC 不会触发任何警报；日志行中名字不带军团或联盟代号的玩家也不会。&#x0A;- 抽取你电容的掠能器不包括在内，只包括中和器。</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.Speech.TryFailed">Windows 没能读出这句话。请检查是否安装了语音，以及是否连接了声音设备。</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.alerts.hub.notifyTest">测试通知</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.alerts.hub.notifyTest.Desc">立刻显示一条通知，让你看到 Windows 是否放行。它没有按钮，一分钟后会自行消失。</sys:String> <!-- draft -->
@@ -2971,7 +2971,7 @@
     <sys:String x:Key="L.Help.app.look.theme.Title">Windows 浅色与深色</sys:String> <!-- draft -->
     <sys:String x:Key="L.Help.app.look.theme.Body">开启**Windows 应用主题为浅色时显示日光**后，只要 Windows 的应用主题为浅色（Windows 设置、个性化、颜色），MultiPreview 就会显示**日光**；为深色时显示你选择的外观。Windows 中的更改会立即生效，无需重启。&#x0A;&#x0A;你的选择不会被覆盖：它会一直保存，在 Windows 变为深色或你关闭开关后恢复。如果无法读取 Windows 的设置，则显示你自己的外观。Windows 对比度主题仍然优先。此开关默认关闭，只改变 MultiPreview 的窗口，不改变缩略图。</sys:String> <!-- draft -->
     <!-- Ideas batch 29 (Plan 34) -->
-    <sys:String x:Key="L.S.Events.EnglishOnly">仅限英文游戏客户端</sys:String> <!-- draft -->
+    <sys:String x:Key="L.S.Events.EnglishOnly">支持中文和英文客户端</sys:String> <!-- draft -->
     <!-- Ideas batch 30 (Plan 37) -->
     <sys:String x:Key="L.S.thumbs.text.cornerRadius">圆角半径</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.thumbs.text.cornerRadius.Desc">让每个缩略图的四角变圆。0 表示保持直角。</sys:String> <!-- draft -->
@@ -3042,5 +3042,5 @@
     <sys:String x:Key="L.S.alerts.events.stoppedShootingSeconds">停止开火：宽限时间</sys:String> <!-- draft -->
     <sys:String x:Key="L.S.alerts.events.stoppedShootingSeconds.Desc">最后一次开火后经过多久未再开火时触发警报。</sys:String> <!-- draft -->
     <sys:String x:Key="L.Help.alerts.events.stoppedShooting.Title">停止开火</sys:String> <!-- draft -->
-    <sys:String x:Key="L.Help.alerts.events.stoppedShooting.Body">**停止开火**会在原本正在攻击的角色停止射击时提醒你（例如目标被击毁、武器关闭或弹药耗尽）。请在事件表（战斗）或**按分组设置警报**（例如你的 DPS 分组）中启用；默认关闭。&#x0A;&#x0A;- 角色造成伤害（PvP 或 PvE，任意 EVE 语言）或发生未命中射击（英文客户端）后即开始监控。自登录后从未开火的角色永远不会触发警报。&#x0A;- **宽限时间**（3 至 300 秒，默认 15 秒）可避免因长循环武器、导弹飞行或切换目标而误报。&#x0A;- 每次停火只触发一次警报，下次开火后重新武装。&#x0A;- 跳跃至其他星系、出站、舰队跃迁、集结或退出登录会解除监控，避免赶路时误报。EVE 不会记录单人跃迁或进站，因此在没有跳跃或舰队跃迁的情况下结束战斗，在下次开火前最多只会触发一次警报。</sys:String> <!-- draft -->
+    <sys:String x:Key="L.Help.alerts.events.stoppedShooting.Body">**停止开火**会在原本正在攻击的角色停止射击时提醒你（例如目标被击毁、武器关闭或弹药耗尽）。请在事件表（战斗）或**按分组设置警报**（例如你的 DPS 分组）中启用；默认关闭。&#x0A;&#x0A;- 角色造成伤害（PvP 或 PvE，任意 EVE 语言）或发生未命中射击（中文或英文客户端）后即开始监控。自登录后从未开火的角色永远不会触发警报。&#x0A;- **宽限时间**（3 至 300 秒，默认 15 秒）可避免因长循环武器、导弹飞行或切换目标而误报。&#x0A;- 每次停火只触发一次警报，下次开火后重新武装。&#x0A;- 跳跃至其他星系、出站、舰队跃迁、集结或退出登录会解除监控，避免赶路时误报。EVE 不会记录单人跃迁或进站，因此在没有跳跃或舰队跃迁的情况下结束战斗，在下次开火前最多只会触发一次警报。</sys:String> <!-- draft -->
 </ResourceDictionary>

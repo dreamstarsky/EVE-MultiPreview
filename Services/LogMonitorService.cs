@@ -2212,7 +2212,9 @@ public sealed class LogMonitorService : IDisposable
             // checked before the incoming-miss branch so a target starting with "you" (e.g.
             // "your target") cannot fire an incoming attack alert, and without running the
             // damage regex in ParseCombatLine.
-            if (own == OwnTag.Combat && IsOutgoingMissBody(body))
+            if (own == OwnTag.Combat && (IsOutgoingMissBody(body) ||
+                (body.TrimStart().StartsWith("你的") && body.Contains("完全没有打中", StringComparison.Ordinal)
+                 && !body.Contains("<color=", StringComparison.Ordinal))))
             {
                 OutgoingMiss?.Invoke(character);
                 return;
@@ -2227,7 +2229,8 @@ public sealed class LogMonitorService : IDisposable
             // holds the English words too, so a line that has them is decided here alone; any other line by the localized patterns.
             if (line.Contains("misses you")
                     ? !line.Contains("<color=", StringComparison.Ordinal)
-                    : AlertPatterns.Matches(line, "combat_miss"))
+                    : AlertPatterns.Matches(line, "combat_miss") ||
+                      (own == OwnTag.Combat && !line.Contains("<color=") && line.Contains("完全没有打中你")))
             {
                 // PVE mode: extract attacker and skip if NPC. The attacker regex below
                 // parses the ENGLISH phrasing; on a localized miss line it simply won't
@@ -2238,7 +2241,7 @@ public sealed class LogMonitorService : IDisposable
                 {
                     // Fallback attacker extraction for miss lines
                     // EVE miss lines often lack HTML tags. e.g. "[ 2026.04.02 01:08:48 ] (combat) Angel Outer Zarzakh Dramiel misses you completely"
-                    var missAttacker = Regex.Match(line, @"\] \(combat\) (.*?) misses you");
+                    var missAttacker = Regex.Match(line, @"\] \(combat\) (.*?)(?: misses you|完全没有打中你|没有击中你|没打中你)");
                     if (missAttacker.Success)
                     {
                         string rawName = missAttacker.Groups[1].Value;
@@ -2386,10 +2389,9 @@ public sealed class LogMonitorService : IDisposable
             return;
         }
 
-        // ── Drones returning ((notify) tag + EVE's English recall line, IDEAS P13) ──
-        // Off until switched on. Read from the English wording only: no pattern exists for the other client languages
-        // (a custom rule of the player's own can match theirs).
-        if (_dronesOn && notify && line.Contains(DronesReturningLine, StringComparison.Ordinal))
+        // Drone recall is opt-in. Match the complete Chinese notification.
+        if (_dronesOn && notify && (line.Contains(DronesReturningLine, StringComparison.Ordinal)
+            || body.Trim().TrimEnd('。').SequenceEqual("所有无人机正在返回无人机挂舱")))
         {
             _lastEventTime = Environment.TickCount64;
             TriggerAlert(character, DronesReturning, DronesSeverity);
@@ -2449,8 +2451,8 @@ public sealed class LogMonitorService : IDisposable
             // localized, and its CJK text collapses onto the same phrase as the
             // target-lost message (so the extractor drops it as ambiguous rather than
             // risk cross-firing). The four specific cases above already cover the real
-            // mining stops in every language; this stays an English-text fallback.
-            if (line.Contains("deactivates")
+            // mining stops in every language; the generic fallback also accepts Chinese deactivation messages.
+            if ((line.Contains("deactivates") || line.Contains("停止运转") || line.Contains("停止运行") || line.Contains("自动关闭"))
                 && isMiningModule
                 && !AlertPatterns.Matches(line, "mining_depleted")
                 && !AlertPatterns.Matches(line, "mining_cargo_full")
@@ -2515,9 +2517,23 @@ public sealed class LogMonitorService : IDisposable
     /// is matched (warp_scramble_combat in alert_patterns.json); other client languages are not, apart from the one
     /// Chinese anchor kept in ParseGameLogLine.
     /// </summary>
+    private static readonly Regex ChineseTackle = new(
+        @"^\s*\[[^\]]+\] \(combat\)\s*(?:来自\s*)?(.+?)\s*试图跃迁扰[频断]\s*你[！!]\s*$",
+        RegexOptions.Compiled | RegexOptions.NonBacktracking);
+
     private void TackleFromCombatLine(string line, string character)
     {
         // The cheap test first: of the (combat) lines without a damage number, nearly all stop here.
+        if (line.Contains("试图跃迁扰"))
+        {
+            // The same message is broadcast for other ships on grid. Only a
+            // direct second-person target after the action belongs to us.
+            var hit = ChineseTackle.Match(HtmlTags.Replace(line, ""));
+            if (!hit.Success || (PveMode && IsNpc(hit.Groups[1].Value.Trim()))) return;
+            _lastEventTime = Environment.TickCount64;
+            TriggerAlert(character, "warp_scramble", "critical");
+            return;
+        }
         if (line.IndexOf("attempt", StringComparison.OrdinalIgnoreCase) < 0) return;
 
         // The gate, on the raw line, before any regex or allocation: once trailing whitespace and closing tags are
@@ -2623,7 +2639,8 @@ public sealed class LogMonitorService : IDisposable
         // No damage number: a miss (the caller raised it), e-war, or tackle from a ship's module. A number too long for
         // an int is no damage number either (a pilot named with digits only, in a tackle line): int.Parse threw on it,
         // and the reader then never got past the line.
-        if (!damageMatch.Success || !int.TryParse(damageMatch.Groups[2].Value, out int amount))
+        if (!damageMatch.Success || !int.TryParse(damageMatch.Groups[2].Value, out int amount)
+            || (damageMatch.Groups[1].Value == "0xffffffff" && line.Contains("试图跃迁扰")))
         {
             TackleFromCombatLine(line, character);
             return;
@@ -2634,9 +2651,9 @@ public sealed class LogMonitorService : IDisposable
         // === Outgoing damage: cyan 0xff00ffff ===
         if (colorCode == "0xff00ffff")
         {
-            var nameMatch = Regex.Match(line, @"to</font>.*?<b>(.*?)</b>");
+            var nameMatch = Regex.Match(line, @"(?:to</font>.*?<b>(?<actor>.*?)</b>|对</font>.*?<b>(?<actor>.*?)(?:</b><font size=10>|</b>$))");
             string entityName = nameMatch.Success
-                ? Regex.Replace(nameMatch.Groups[1].Value, @"<[^>]+>", "").Trim()
+                ? Regex.Replace(nameMatch.Groups["actor"].Value, @"<[^>]+>", "").Trim()
                 : "Unknown";
             // A name that could not be read (a client whose "to" is not English) is not taken for an NPC (IDEAS P55).
             bool isNpc = nameMatch.Success && IsNpc(entityName);
@@ -2660,9 +2677,9 @@ public sealed class LogMonitorService : IDisposable
             if (_combatOn != 0) CombatFromHit(character, amount);
             if (_logis is { } logis) IdleLogiFromHit(character, logis);
 
-            var nameMatch = Regex.Match(line, @"from</font>.*?<b>(.*?)</b>");
+            var nameMatch = Regex.Match(line, @"(?:from</font>.*?<b>(?<actor>.*?)</b>|来自</font>.*?<b>(?<actor>.*?)(?:</b><font size=10>|</b>$))");
             string entityName = nameMatch.Success
-                ? Regex.Replace(nameMatch.Groups[1].Value, @"<[^>]+>", "").Trim()
+                ? Regex.Replace(nameMatch.Groups["actor"].Value, @"<[^>]+>", "").Trim()
                 : "Unknown";
             // Fail safe (IDEAS P55): a source that could not be read (a client whose "from" is not English) counts as a
             // player's, so PvE mode never drops a player's hit; it alerts as it does with PvE mode off.
@@ -3023,7 +3040,7 @@ public sealed class LogMonitorService : IDisposable
     // A Chinese client may omit both the star and closing tag. Keep sentence text
     // attached to the displayed name when replacing it with its English hint.
     private static readonly Regex ChineseTail = new(
-        @"跳到|\s+离站进入\s+|\s+恒星系。",
+        @"完全没有打中|没有击中你|没打中你|跳到|\s+离站进入\s+|\s+恒星系。|的(?:脉冲波)?影响，你的隐形状态已解除|未锁定，|所装配的|自动关闭|停止运转|停止运行|完成了操作。舰船的货柜舱满了",
         RegexOptions.Compiled);
 
     internal static string ResolveLocalizedNames(string line)
@@ -3114,7 +3131,8 @@ public sealed class LogMonitorService : IDisposable
     /// to Y", or a weapon after the dash ("... misses you completely - Heavy Pulse Laser II"). An NPC's miss is
     /// bare ("... misses you completely"). Anything else, localized lines included, is false.</summary>
     private static bool IsPlayerOrDroneMiss(string line) =>
-        line.Contains(" belonging to ", StringComparison.Ordinal) || MissWithWeapon.IsMatch(line);
+        line.Contains(" belonging to ", StringComparison.Ordinal) || MissWithWeapon.IsMatch(line)
+        || line.Contains("完全没有打中你 - ", StringComparison.Ordinal);
 
     private static readonly Regex HtmlTags = new(@"<[^>]*>", RegexOptions.Compiled);
     private static readonly Regex LegacyWeaponBlock = new(@"<b>\s*-\s*((?:(?!</b>).)*?)\s*-\s*[^<]*</b>",
